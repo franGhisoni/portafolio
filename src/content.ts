@@ -1,3 +1,11 @@
+/** Another version of the same project, shown on the same screen. */
+export interface Look {
+  id: string;
+  name: string;
+  alt: string;
+  link: { href: string; label: string };
+}
+
 export interface Project {
   id: string;
   title: string;
@@ -8,6 +16,8 @@ export interface Project {
   video?: boolean;
   alt: string;
   link?: { href: string; label: string };
+  /** The first one is the project's own picture. All of them have a film. */
+  looks?: Look[];
 }
 
 /** The eight scenes of the presentation, in order. */
@@ -16,11 +26,16 @@ export const SCENES: Project[] = [
     id: 'ticket',
     title: 'Lakshmi',
     kind: 'Real-time 3D and conversational AI',
-    line: 'A massage booking you can hold. The golden ticket spins under your finger and tears along the perforation to confirm. An AI host, gift vouchers and a staff panel run behind it.',
+    line: 'One massage studio, four worlds: a gold ticket you turn and tear, gilded letters under moving water, stars that gather into the goddess, and the quiet site. An AI host takes the bookings.',
     stack: 'Three.js, React, OpenAI, PostgreSQL',
     video: true,
     alt: 'Gold holographic 3D ticket for Lakshmi, turning slowly',
-    link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/ticket', label: 'Hold the ticket' },
+    looks: [
+      { id: 'ticket', name: 'Ticket', alt: 'Gold holographic 3D ticket for Lakshmi, turning slowly', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/ticket', label: 'Hold the ticket' } },
+      { id: 'water', name: 'Water', alt: 'Golden letters reading Volvé a vos under dark moving water', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/agua', label: 'Open the water' } },
+      { id: 'stars', name: 'Stars', alt: 'Thousands of golden particles forming the goddess Lakshmi', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/estrellas', label: 'Travel the stars' } },
+      { id: 'minimal', name: 'Minimal', alt: 'Minimal ivory site with the words Volvé a vos', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/', label: 'Visit the site' } },
+    ],
   },
   {
     id: 'consejo',

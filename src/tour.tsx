@@ -13,12 +13,20 @@ interface Tour {
   goTo: (y: number, duration?: number) => void;
   /** Bumps on every stop, so the play button can restart its ring. */
   beat: number;
+  /** How long the current stop lasts, in milliseconds. */
+  dwell: number;
 }
 
-const TourContext = createContext<Tour>({ playing: false, toggle: () => {}, goTo: () => {}, beat: 0 });
+const TourContext = createContext<Tour>({ playing: false, toggle: () => {}, goTo: () => {}, beat: 0, dwell: DWELL });
 export const useTour = () => useContext(TourContext);
 
 /** Every place the presentation can rest: the scenes, then each section. */
+/** A stop can ask for more time with data-dwell. */
+function dwellAt(y: number): number {
+  const el = [...document.querySelectorAll<HTMLElement>('[data-dwell]')].find((s) => Math.abs(s.getBoundingClientRect().top + window.scrollY - y) < 4);
+  return el ? Number(el.dataset.dwell) : DWELL;
+}
+
 function readStops(): number[] {
   const y = window.scrollY;
   const max = document.documentElement.scrollHeight - window.innerHeight;
@@ -33,6 +41,7 @@ export function TourProvider({ children }: { children: ReactNode }) {
   const lenis = useRef<Lenis | null>(null);
   const [playing, setPlaying] = useState(false);
   const [beat, setBeat] = useState(0);
+  const [dwell, setDwell] = useState(DWELL);
   /** Where the last keyboard or tour move is heading, so quick key presses add up. */
   const target = useRef<number | null>(null);
 
@@ -94,23 +103,26 @@ export function TourProvider({ children }: { children: ReactNode }) {
     if (!playing) return;
     // Playing from the last stop starts over.
     if (!step(1)) goTo(0, 2);
-    setBeat((b) => b + 1);
-    const id = window.setInterval(() => {
-      if (step(1)) setBeat((b) => b + 1);
-      else setPlaying(false);
-    }, DWELL);
+    let id = 0;
+    const rest = () => {
+      const ms = dwellAt(target.current ?? window.scrollY);
+      setDwell(ms);
+      setBeat((b) => b + 1);
+      id = window.setTimeout(() => { if (step(1)) rest(); else setPlaying(false); }, ms);
+    };
+    rest();
     // Any real input hands control back to the visitor.
     const stop = () => setPlaying(false);
     window.addEventListener('wheel', stop, { passive: true });
     window.addEventListener('touchmove', stop, { passive: true });
     return () => {
-      window.clearInterval(id);
+      window.clearTimeout(id);
       window.removeEventListener('wheel', stop);
       window.removeEventListener('touchmove', stop);
     };
   }, [playing, step, goTo]);
 
   const toggle = useCallback(() => setPlaying((p) => !p), []);
-  const value = useMemo(() => ({ playing, toggle, goTo, beat }), [playing, toggle, goTo, beat]);
+  const value = useMemo(() => ({ playing, toggle, goTo, beat, dwell }), [playing, toggle, goTo, beat, dwell]);
   return <TourContext.Provider value={value}>{children}</TourContext.Provider>;
 }

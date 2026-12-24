@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUpRight, Check, Copy } from '@phosphor-icons/react';
+import { ArrowUpRight } from '@phosphor-icons/react/dist/csr/ArrowUpRight';
+import { Check } from '@phosphor-icons/react/dist/csr/Check';
+import { Copy } from '@phosphor-icons/react/dist/csr/Copy';
 import { EMAIL, GITHUB, LINKEDIN, SODIUM } from '../content';
 import { EASE_OUT } from '../motion';
 import { Rise, Title } from './Reveal';

@@ -1,6 +1,7 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion, useMotionValue, useReducedMotion, useSpring } from 'framer-motion';
-import { ArrowUpRight, Plus } from '@phosphor-icons/react';
+import { ArrowUpRight } from '@phosphor-icons/react/dist/csr/ArrowUpRight';
+import { Plus } from '@phosphor-icons/react/dist/csr/Plus';
 import { MORE, type Entry } from '../content';
 import { EASE_OUT, STANDARD } from '../motion';
 import { Rise, Title } from './Reveal';

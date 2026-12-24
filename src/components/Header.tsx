@@ -1,9 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { List, Moon, Pause, Play, Sun, X } from '@phosphor-icons/react';
+import { List } from '@phosphor-icons/react/dist/csr/List';
+import { Moon } from '@phosphor-icons/react/dist/csr/Moon';
+import { Pause } from '@phosphor-icons/react/dist/csr/Pause';
+import { Play } from '@phosphor-icons/react/dist/csr/Play';
+import { Sun } from '@phosphor-icons/react/dist/csr/Sun';
+import { X } from '@phosphor-icons/react/dist/csr/X';
 import { EASE_OUT } from '../motion';
-import { DWELL, useTour } from '../tour';
+import { useTour } from '../tour';
 
 const LINKS = [
   ['projects', 'Projects'],
@@ -78,11 +83,11 @@ function ThemeButton() {
 }
 
 function TourButton() {
-  const { playing, toggle, beat } = useTour();
+  const { playing, toggle, beat, dwell } = useTour();
   return (
     <button type="button" className="tour-btn" data-playing={playing} onClick={toggle} aria-label={playing ? 'Pause the tour' : 'Play the tour'}>
       <svg viewBox="0 0 40 40" aria-hidden="true">
-        {playing && <circle key={beat} cx="20" cy="20" r="18.5" pathLength="1" style={{ animationDuration: `${DWELL}ms` }} />}
+        {playing && <circle key={beat} cx="20" cy="20" r="18.5" pathLength="1" style={{ animationDuration: `${dwell}ms` }} />}
       </svg>
       {playing ? <Pause size={16} weight="fill" /> : <Play size={16} weight="fill" />}
     </button>

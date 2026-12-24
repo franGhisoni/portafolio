@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
-import { Plus } from '@phosphor-icons/react';
+import { Plus } from '@phosphor-icons/react/dist/csr/Plus';
 import { JOBS, type Job } from '../content';
 import { EASE_OUT } from '../motion';
 import { Title } from './Reveal';

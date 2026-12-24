@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import {
   AnimatePresence,
   motion,
@@ -9,8 +9,9 @@ import {
   useTransform,
   type MotionValue,
 } from 'framer-motion';
-import { ArrowUpRight, Play } from '@phosphor-icons/react';
-import { EMAIL, SCENES, type Project } from '../content';
+import { ArrowUpRight } from '@phosphor-icons/react/dist/csr/ArrowUpRight';
+import { Play } from '@phosphor-icons/react/dist/csr/Play';
+import { EMAIL, SCENES, type Look, type Project } from '../content';
 import { clamp01, EASE_IN, EASE_OUT, easeInOut, SLOW } from '../motion';
 import { useTour } from '../tour';
 import { Wordmark } from './Wordmark';
@@ -65,8 +66,39 @@ function Media({ p, near, active, eager }: { p: Project; near: boolean; active: 
   );
 }
 
+/** How long each version of a project stays before the next one takes over. */
+const LOOK_MS = 4600;
+/** The scene whose screen shows several versions. */
+const LOOKS = SCENES[0].looks ?? [];
+
+/** A version wipes in over the last one, then its film starts from the first frame. */
+function LookLayer({ look, on, order }: { look: Look; on: boolean; order: number }) {
+  const ref = useRef<HTMLVideoElement>(null);
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const v = ref.current;
+    if (!v) return;
+    if (!on) { const id = window.setTimeout(() => v.pause(), 900); return () => window.clearTimeout(id); }
+    v.currentTime = 0;
+    v.play().catch(() => {});
+  }, [on]);
+  return (
+    <motion.div
+      className="look"
+      style={{ zIndex: order }}
+      initial={false}
+      animate={{ clipPath: on ? 'inset(0% 0% 0% 0%)' : 'inset(0% 0% 0% 100%)' }}
+      transition={{ duration: on ? 0.9 : 0, delay: on ? 0 : 0.95, ease: EASE_OUT }}
+      aria-hidden={!on}
+    >
+      <img src={`/work/${look.id}.webp`} srcSet={srcSet(look.id)} sizes={IMG_SIZES} width={1440} height={900} alt={look.alt} decoding="async" draggable={false} />
+      <video ref={ref} src={`/work/${look.id}.mp4`} muted loop playsInline preload="auto" aria-hidden="true" tabIndex={-1} data-on={ready} onLoadedData={() => setReady(true)} />
+    </motion.div>
+  );
+}
+
 /** One picture inside the screen. It wipes up over the previous one, which drifts away underneath. */
-function Layer({ i, pos, active }: { i: number; pos: MotionValue<number>; active: number }) {
+function Layer({ i, pos, active, children }: { i: number; pos: MotionValue<number>; active: number; children?: ReactNode }) {
   const enter = useTransform(pos, (v) => (i === 0 ? 1 : change(v - i)));
   const leave = useTransform(pos, (v) => (i === N - 1 ? 0 : change(v - i - 1)));
   const clip = useTransform(enter, (t) => `inset(${((1 - t) * 100).toFixed(3)}% 0 0 0)`);
@@ -78,6 +110,7 @@ function Layer({ i, pos, active }: { i: number; pos: MotionValue<number>; active
     <motion.div className="layer" style={{ clipPath: clip, visibility, zIndex: i }}>
       <motion.div className="layer-in" style={{ y, scale }}>
         <Media p={SCENES[i]} near={Math.abs(active - i) <= 1} active={active === i} eager={i === 0} />
+        <>{children}</>
       </motion.div>
       <motion.div className="layer-shade" style={{ opacity: shade }} />
     </motion.div>
@@ -100,7 +133,10 @@ const soft = {
   gone: { opacity: 0, y: -10, transition: { duration: 0.24, ease: EASE_IN } },
 };
 
-function Caption({ p }: { p: Project }) {
+interface Choice { look: number; pick: (i: number) => void; auto: boolean }
+
+function Caption({ p, look, pick, auto }: { p: Project } & Choice) {
+  const link = p.looks ? p.looks[look].link : p.link;
   return (
     <motion.div className="caption" variants={lines} initial="hidden" animate="shown" exit="gone">
       <h3 className="caption-title">
@@ -109,10 +145,22 @@ function Caption({ p }: { p: Project }) {
       <motion.p className="caption-kind" variants={soft}>{p.kind}</motion.p>
       <motion.p className="caption-line" variants={soft}>{p.line}</motion.p>
       <motion.p className="caption-stack" variants={soft}>{p.stack}</motion.p>
-      {p.link && (
+      {p.looks && (
+        <motion.div variants={soft}><div className="looks" role="group" aria-label={`Versions of ${p.title}`}>
+          {p.looks.map((l, i) => (
+            <button type="button" key={l.id} aria-pressed={i === look} onClick={() => pick(i)}>
+              {l.name}
+              <span className="look-bar">
+                {i === look && <span key={String(auto)} data-auto={auto} style={{ animationDuration: `${LOOK_MS}ms` }} />}
+              </span>
+            </button>
+          ))}
+        </div></motion.div>
+      )}
+      {link && (
         <motion.p variants={soft}>
-          <a className="link" href={p.link.href} target="_blank" rel="noreferrer">
-            <span>{p.link.label}</span>
+          <a className="link" href={link.href} target="_blank" rel="noreferrer">
+            <span>{link.label}</span>
             <ArrowUpRight size={18} aria-hidden="true" />
           </a>
         </motion.p>
@@ -270,15 +318,36 @@ function LiveStage() {
   const railVisible = useTransform(pos, (v): 'visible' | 'hidden' => (v > 0.55 ? 'visible' : 'hidden'));
   const active = Math.max(0, scene - 1);
 
+  // The versions follow each other on their own until the visitor picks one.
+  const [look, setLook] = useState(0);
+  const [lastLook, setLastLook] = useState(0);
+  const [picked, setPicked] = useState(false);
+  const showing = scene === 1;
+  const show = useCallback((i: number) => { setLook((now) => { if (now !== i) setLastLook(now); return i; }); }, []);
+  useEffect(() => {
+    if (!showing) {
+      setPicked(false);
+      const id = window.setTimeout(() => show(0), 700);
+      return () => window.clearTimeout(id);
+    }
+    if (picked) return;
+    const id = window.setTimeout(() => show((look + 1) % LOOKS.length), LOOK_MS);
+    return () => window.clearTimeout(id);
+  }, [showing, picked, look, show]);
+  const pick = useCallback((i: number) => { setPicked(true); show(i); }, [show]);
+
   return (
     <section className="stage-wrap" ref={wrap} id="hero" style={{ '--n': N } as React.CSSProperties}>
       {Array.from({ length: N + 1 }, (_, i) => (
-        <div key={i} className="stage-stop" data-stop id={i === 1 ? 'projects' : undefined} tabIndex={-1} style={{ '--i': i } as React.CSSProperties} />
+        <div key={i} className="stage-stop" data-stop id={i === 1 ? 'projects' : undefined} data-dwell={i === 1 && LOOKS.length ? LOOK_MS * LOOKS.length + 900 : undefined} tabIndex={-1} style={{ '--i': i } as React.CSSProperties} />
       ))}
       <div className="stage" ref={stage}>
         <div className="glow" aria-hidden="true">
           {SCENES.map((p, i) => (
-            <img key={p.id} src={`/work/${p.id}-glow.webp`} alt="" data-on={scene > 0 && active === i} />
+            <img key={p.id} src={`/work/${p.id}-glow.webp`} alt="" data-on={scene > 0 && active === i && (i > 0 || look === 0)} />
+          ))}
+          {LOOKS.slice(1).map((l, i) => (
+            <img key={l.id} src={`/work/${l.id}-glow.webp`} alt="" data-on={showing && look === i + 1} />
           ))}
         </div>
 
@@ -291,13 +360,19 @@ function LiveStage() {
         <div className="scene-copy">
           <h2 className="sr-only">Selected projects</h2>
           <AnimatePresence mode="wait" initial={false}>
-            {scene > 0 && <Caption key={SCENES[active].id} p={SCENES[active]} />}
+            {scene > 0 && <Caption key={SCENES[active].id} p={SCENES[active]} look={look} pick={pick} auto={!picked} />}
           </AnimatePresence>
         </div>
         <div className="scene-slot" ref={sceneSlot}>
           <motion.div className="screen" style={{ transform }}>
             <div className="screen-in">
-              {SCENES.map((p, i) => <Layer key={p.id} i={i} pos={pos} active={active} />)}
+              {SCENES.map((p, i) => (
+                <Layer key={p.id} i={i} pos={pos} active={active}>
+                  {i === 0 && (showing || look > 0) && LOOKS.map((l, k) => (
+                    <LookLayer key={l.id} look={l} on={look === k} order={look === k ? 2 : lastLook === k ? 1 : 0} />
+                  ))}
+                </Layer>
+              ))}
             </div>
           </motion.div>
         </div>
@@ -331,6 +406,15 @@ function StillStage() {
               <p className="caption-kind">{p.kind}</p>
               <p className="caption-line">{p.line}</p>
               <p className="caption-stack">{p.stack}</p>
+              {p.looks && (
+                <ul className="still-looks">
+                  {p.looks.map((l) => (
+                    <li key={l.id}>
+                      <a className="link" href={l.link.href} target="_blank" rel="noreferrer"><span>{l.link.label}</span><ArrowUpRight size={18} aria-hidden="true" /></a>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {p.link && <p><a className="link" href={p.link.href} target="_blank" rel="noreferrer"><span>{p.link.label}</span><ArrowUpRight size={18} aria-hidden="true" /></a></p>}
             </div>
           </article>
