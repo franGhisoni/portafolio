@@ -33,10 +33,10 @@ export const SCENES: Project[] = [
     video: true,
     alt: 'Gold holographic 3D ticket for Lakshmi, turning slowly',
     looks: [
-      { id: 'ticket', name: 'Ticket', alt: 'Gold holographic 3D ticket for Lakshmi, turning slowly', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/ticket', label: 'Hold the ticket' } },
-      { id: 'water', name: 'Water', alt: 'Golden letters reading Volvé a vos under dark moving water', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/agua', label: 'Open the water' } },
-      { id: 'stars', name: 'Stars', alt: 'Thousands of golden particles forming the goddess Lakshmi', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/estrellas', label: 'Travel the stars' } },
-      { id: 'minimal', name: 'Minimal', alt: 'Minimal ivory site with the words Volvé a vos', link: { href: 'https://lakshmi.sodium.ghisoni.com.ar/', label: 'Visit the site' } },
+      { id: 'ticket', name: 'Ticket', alt: 'Gold holographic 3D ticket for Lakshmi, turning slowly', link: { href: 'https://lakshmi.sodium.ar/ticket', label: 'Hold the ticket' } },
+      { id: 'water', name: 'Water', alt: 'Golden letters reading Volvé a vos under dark moving water', link: { href: 'https://lakshmi.sodium.ar/agua', label: 'Open the water' } },
+      { id: 'stars', name: 'Stars', alt: 'Thousands of golden particles forming the goddess Lakshmi', link: { href: 'https://lakshmi.sodium.ar/estrellas', label: 'Travel the stars' } },
+      { id: 'minimal', name: 'Minimal', alt: 'Minimal ivory site with the words Volvé a vos', link: { href: 'https://lakshmi.sodium.ar/', label: 'Visit the site' } },
     ],
   },
   {
@@ -73,7 +73,7 @@ export const SCENES: Project[] = [
     line: 'Answers leads on WhatsApp, Instagram and the web in under a minute, scores their intent, books the visit, and calls a human when it matters.',
     stack: 'Next.js, WhatsApp Cloud API, LLM pipelines',
     alt: 'Peitho lead board with AI scores per contact',
-    link: { href: 'https://demo.peitho.ghisoni.com.ar/', label: 'Open the demo' },
+    link: { href: 'https://demo.si.ser.life/', label: 'Open the demo' },
   },
   {
     id: 'taller',
@@ -144,7 +144,7 @@ export const MORE: Array<{ group: string; items: Entry[] }> = [
         ],
         stack: 'React 19, Node.js, BullMQ, PostgreSQL, pgvector, OpenAI',
         img: 'hermes',
-        link: 'https://hermes.ghisoni.com.ar/',
+        link: 'https://hermes.sodium.ar/',
       },
       {
         title: 'Zur Go',
@@ -164,7 +164,7 @@ export const MORE: Array<{ group: string; items: Entry[] }> = [
         ],
         stack: 'Next.js, React, TypeScript, Tailwind CSS',
         img: 'eterna',
-        link: 'https://eterna.ghisoni.com.ar',
+        link: 'https://eterna.sodium.ar',
       },
       {
         title: 'Proyecto Mediación',
@@ -260,7 +260,7 @@ export const MORE: Array<{ group: string; items: Entry[] }> = [
           'Credit card statements follow real closing and due dates.',
         ],
         stack: 'TypeScript, PostgreSQL, PWA',
-        link: 'https://metron.ghisoni.com.ar/',
+        link: 'https://metron.sodium.ar/',
       },
       {
         title: 'Zell Go CRM',
