@@ -3,7 +3,9 @@ export interface Look {
   id: string;
   name: string;
   alt: string;
-  link: { href: string; label: string };
+  link?: { href: string; label: string };
+  /** Milliseconds on screen, when its film needs more than the usual time. */
+  ms?: number;
 }
 
 export interface Project {
@@ -20,7 +22,7 @@ export interface Project {
   looks?: Look[];
 }
 
-/** The eight scenes of the presentation, in order. */
+/** The scenes of the presentation, in order. */
 export const SCENES: Project[] = [
   {
     id: 'ticket',
@@ -41,10 +43,28 @@ export const SCENES: Project[] = [
     id: 'consejo',
     title: 'El Gran Consejo',
     kind: 'Multi-agent system',
-    line: 'Hooded AI models from rival labs debate your question in a ruined gothic hall. They send out subagents, object to each other, and hand down a verdict you can appeal.',
+    line: 'Hooded AI models from rival labs debate your question in a ruined cathedral. They summon subagents, object, and read out a verdict you can appeal. At work, the same agents run a luxury pixel art office.',
     stack: 'Node.js, Three.js, Claude, Gemini and ChatGPT CLIs',
     video: true,
-    alt: 'Dark 3D hall with hooded figures on stone towers lit by fire',
+    alt: 'Hooded figure with a crown reading a scroll under a glowing rose window',
+    looks: [
+      { id: 'consejo', name: 'Cathedral', alt: 'Hooded figure with a crown reading a scroll under a glowing rose window', ms: 8000 },
+      { id: 'glass', name: 'Stained glass', alt: 'Four hooded figures as stained glass windows, one of them lit while it speaks' },
+      { id: 'office', name: 'Office', alt: 'Isometric pixel art office with a marble floor, a fountain and agents meeting at a table' },
+    ],
+  },
+  {
+    id: 'backrooms',
+    title: 'Office Anomaly',
+    kind: 'Horror game, in development',
+    line: 'You feed a hole in an endless yellow office. Machines merge, the fax drops hints, and what you sacrifice comes back. Then a corner of the wall opens, and there is water behind it.',
+    stack: 'Unity 6, C#, URP, custom shaders',
+    video: true,
+    alt: 'Empty office with yellow wallpaper and carpet, and a hole in the middle of the floor',
+    looks: [
+      { id: 'backrooms', name: 'Office', alt: 'Empty office with yellow wallpaper and carpet, and a hole in the middle of the floor' },
+      { id: 'pools', name: 'Pools', alt: 'Flooded tiled hall in green light, with papers floating on the water', ms: 7600 },
+    ],
   },
   {
     id: 'peitho',

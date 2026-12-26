@@ -68,8 +68,11 @@ function Media({ p, near, active, eager }: { p: Project; near: boolean; active: 
 
 /** How long each version of a project stays before the next one takes over. */
 const LOOK_MS = 4600;
-/** The scene whose screen shows several versions. */
-const LOOKS = SCENES[0].looks ?? [];
+const NONE: Look[] = [];
+const looksOf = (i: number) => SCENES[i]?.looks ?? NONE;
+const lookMs = (l: Look) => l.ms ?? LOOK_MS;
+/** The tour waits until every version has had its turn. */
+const dwellFor = (i: number) => (looksOf(i).length ? looksOf(i).reduce((sum, l) => sum + lookMs(l), 900) : undefined);
 
 /** A version wipes in over the last one, then its film starts from the first frame. */
 function LookLayer({ look, on, order }: { look: Look; on: boolean; order: number }) {
@@ -136,7 +139,7 @@ const soft = {
 interface Choice { look: number; pick: (i: number) => void; auto: boolean }
 
 function Caption({ p, look, pick, auto }: { p: Project } & Choice) {
-  const link = p.looks ? p.looks[look].link : p.link;
+  const link = p.looks ? p.looks[look]?.link : p.link;
   return (
     <motion.div className="caption" variants={lines} initial="hidden" animate="shown" exit="gone">
       <h3 className="caption-title">
@@ -151,7 +154,7 @@ function Caption({ p, look, pick, auto }: { p: Project } & Choice) {
             <button type="button" key={l.id} aria-pressed={i === look} onClick={() => pick(i)}>
               {l.name}
               <span className="look-bar">
-                {i === look && <span key={String(auto)} data-auto={auto} style={{ animationDuration: `${LOOK_MS}ms` }} />}
+                {i === look && <span key={String(auto)} data-auto={auto} style={{ animationDuration: `${lookMs(l)}ms` }} />}
               </span>
             </button>
           ))}
@@ -319,36 +322,43 @@ function LiveStage() {
   const active = Math.max(0, scene - 1);
 
   // The versions follow each other on their own until the visitor picks one.
-  const [look, setLook] = useState(0);
-  const [lastLook, setLastLook] = useState(0);
+  // Leaving a scene keeps its version on screen until the next picture has covered it.
+  const [shown, setShown] = useState({ scene: 0, look: 0, last: 0 });
   const [picked, setPicked] = useState(false);
-  const showing = scene === 1;
-  const show = useCallback((i: number) => { setLook((now) => { if (now !== i) setLastLook(now); return i; }); }, []);
+  const here = scene - 1;
+  const looks = looksOf(here);
+  const look = shown.scene === here ? shown.look : 0;
+  const show = useCallback((i: number) => {
+    setShown((s) => {
+      const now = s.scene === here ? s.look : 0;
+      return { scene: here, look: i, last: now === i ? s.last : now };
+    });
+  }, [here]);
   useEffect(() => {
-    if (!showing) {
-      setPicked(false);
-      const id = window.setTimeout(() => show(0), 700);
-      return () => window.clearTimeout(id);
-    }
-    if (picked) return;
-    const id = window.setTimeout(() => show((look + 1) % LOOKS.length), LOOK_MS);
+    setPicked(false);
+    const id = window.setTimeout(() => setShown((s) => (s.scene === here ? s : { scene: here, look: 0, last: 0 })), 700);
     return () => window.clearTimeout(id);
-  }, [showing, picked, look, show]);
+  }, [here]);
+  useEffect(() => {
+    if (picked || !looks.length) return;
+    const id = window.setTimeout(() => show((look + 1) % looks.length), lookMs(looks[look]));
+    return () => window.clearTimeout(id);
+  }, [picked, look, looks, show]);
   const pick = useCallback((i: number) => { setPicked(true); show(i); }, [show]);
 
   return (
     <section className="stage-wrap" ref={wrap} id="hero" style={{ '--n': N } as React.CSSProperties}>
       {Array.from({ length: N + 1 }, (_, i) => (
-        <div key={i} className="stage-stop" data-stop id={i === 1 ? 'projects' : undefined} data-dwell={i === 1 && LOOKS.length ? LOOK_MS * LOOKS.length + 900 : undefined} tabIndex={-1} style={{ '--i': i } as React.CSSProperties} />
+        <div key={i} className="stage-stop" data-stop id={i === 1 ? 'projects' : undefined} data-dwell={dwellFor(i - 1)} tabIndex={-1} style={{ '--i': i } as React.CSSProperties} />
       ))}
       <div className="stage" ref={stage}>
         <div className="glow" aria-hidden="true">
           {SCENES.map((p, i) => (
-            <img key={p.id} src={`/work/${p.id}-glow.webp`} alt="" data-on={scene > 0 && active === i && (i > 0 || look === 0)} />
+            <img key={p.id} src={`/work/${p.id}-glow.webp`} alt="" data-on={here === i && look === 0} />
           ))}
-          {LOOKS.slice(1).map((l, i) => (
-            <img key={l.id} src={`/work/${l.id}-glow.webp`} alt="" data-on={showing && look === i + 1} />
-          ))}
+          {SCENES.flatMap((p, i) => (p.looks ?? NONE).slice(1).map((l, k) => (
+            <img key={l.id} src={`/work/${l.id}-glow.webp`} alt="" data-on={here === i && look === k + 1} />
+          )))}
         </div>
 
         <motion.div className="hero-copy" style={{ y: copyY, opacity: copyOpacity, pointerEvents: copyEvents, visibility: copyVisible }}>
@@ -368,9 +378,11 @@ function LiveStage() {
             <div className="screen-in">
               {SCENES.map((p, i) => (
                 <Layer key={p.id} i={i} pos={pos} active={active}>
-                  {i === 0 && (showing || look > 0) && LOOKS.map((l, k) => (
-                    <LookLayer key={l.id} look={l} on={look === k} order={look === k ? 2 : lastLook === k ? 1 : 0} />
-                  ))}
+                  {(here === i || (shown.scene === i && shown.look > 0)) && looksOf(i).map((l, k) => {
+                    const now = shown.scene === i ? shown.look : 0;
+                    const last = shown.scene === i ? shown.last : 0;
+                    return <LookLayer key={l.id} look={l} on={now === k} order={now === k ? 2 : last === k ? 1 : 0} />;
+                  })}
                 </Layer>
               ))}
             </div>
@@ -406,9 +418,9 @@ function StillStage() {
               <p className="caption-kind">{p.kind}</p>
               <p className="caption-line">{p.line}</p>
               <p className="caption-stack">{p.stack}</p>
-              {p.looks && (
+              {p.looks?.some((l) => l.link) && (
                 <ul className="still-looks">
-                  {p.looks.map((l) => (
+                  {p.looks.map((l) => l.link && (
                     <li key={l.id}>
                       <a className="link" href={l.link.href} target="_blank" rel="noreferrer"><span>{l.link.label}</span><ArrowUpRight size={18} aria-hidden="true" /></a>
                     </li>
